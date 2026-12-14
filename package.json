@@ -4,10 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "keys": "node scripts/extract-keys.ts",
     "import": "node scripts/import-papers.ts",
     "validate": "node scripts/validate.ts",
     "dev": "vite",
-    "build": "npm run import && npm run validate && tsc --noEmit && vite build",
+    "build": "npm run keys && npm run import && npm run validate && tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "e2e": "node e2e/e2e.mjs"

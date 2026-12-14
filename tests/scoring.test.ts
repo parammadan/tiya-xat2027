@@ -58,7 +58,7 @@ describe('palette statuses and evaluation', () => {
     const s = scoreAttempt(p, a).summary;
     const sum = Object.values(s.sections).reduce((x, y) => x + (y?.score ?? 0), 0);
     expect(sum).toBeCloseTo(s.rawScore, 10);
-    expect(s.sections.DM?.incorrect).toBe(1); expect(s.sections.VALR?.unattempted).toBe(1);
+    expect(s.sections.DM?.incorrect).toBe(1); expect(s.sections.QA?.unattempted).toBe(1);
   });
 });
 

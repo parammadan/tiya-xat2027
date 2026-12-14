@@ -1,9 +1,9 @@
 import type { Attempt, Paper, Question } from '../src/types';
 import { emptyStates } from '../src/lib/examState';
 
-/** A synthetic full mock: QA 28, DM 21, VALR 26 (75 questions), every key "A". */
+/** A synthetic full mock in tab order VALR 26, DM 21, QA 28 (numbered 1–75), every key "A". */
 export function fakePaper(kind: 'full' | 'sectional' = 'full'): Paper {
-  const layout = kind === 'full' ? ([['QA', 28, 48], ['DM', 21, 27], ['VALR', 26, 1]] as const) : ([['DM', 21, 1]] as const);
+  const layout = kind === 'full' ? ([['VALR', 26, 1], ['DM', 21, 27], ['QA', 28, 48]] as const) : ([['DM', 21, 1]] as const);
   const questions: Question[] = [];
   const sections = layout.map(([id, count, firstNumber]) => {
     const first = questions.length;

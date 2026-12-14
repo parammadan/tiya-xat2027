@@ -1,4 +1,4 @@
-// Validates the imported papers against the original Markdown sources and the keys recorded in BLUEPRINT.md.
+// Validates the imported papers against the original Markdown sources and the keys in content/KEYS.md (extracted from BLUEPRINT.md).
 // Writes reports/IMPORT_VALIDATION.md and exits non-zero if any error is found.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,11 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { PAPERS, type PaperEntry } from './papers.ts';
 import { blueprintKey } from './parse.ts';
 import { buildPaper, parseSection, CONTENT_ROOT, sectionPaths, type ParsedSection } from './import-papers.ts';
+import { BLUEPRINT_SRC } from './extract-keys.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Where the original papers live (the simulator sits inside ~/Desktop/XAT2027). Absent in CI, in which case the byte check is skipped. */
 const ORIGINALS_ROOT = process.env.ORIGINALS_ROOT || join(here, '..', '..');
-const BLUEPRINT = join(CONTENT_ROOT, 'BLUEPRINT.md');
+/** Keys-only file committed with the content. BLUEPRINT.md itself stays outside the repo. */
+const KEYS = join(CONTENT_ROOT, 'KEYS.md');
 
 /** Design labels that must never reach the candidate during a test. */
 const FORBIDDEN = [/\b20\d\d[- ](?:like|hard|style)\b/i, /\b(?:difficulty|traps?|trap code|question type)\s*:/i, /\bdistractors?\b/i, /\bkey balance\b/i, /\bblind (?:solve|solver|audit)/i, /\baudit trail\b/i, /\|\s*(?:Easy|Moderate|Difficult|Hard)\s*\|/];
@@ -106,18 +108,23 @@ export function validatePaper(p: PaperEntry): PaperReport {
   if (p.kind === 'full' && expectedTotal !== 75) errors.push(`A full mock must have 75 questions, the registry expects ${expectedTotal}`);
   if (p.kind === 'sectional' && (p.sections.length !== 1 || p.sections[0].id !== p.section)) errors.push('A sectional paper must have exactly one section, matching its "section" field');
 
-  // Cross-check every key against BLUEPRINT.md
+  // Cross-check every key against content/KEYS.md, and KEYS.md against BLUEPRINT.md when it is present (locally)
   let blueprint = 'not found';
-  const bp = existsSync(BLUEPRINT) ? blueprintKey(readFileSync(BLUEPRINT, 'utf8'), p.blueprintHeading) : null;
-  if (!bp) errors.push(`No answer key found under "${p.blueprintHeading}" in content/BLUEPRINT.md`);
+  const bp = existsSync(KEYS) ? blueprintKey(readFileSync(KEYS, 'utf8'), p.blueprintHeading) : null;
+  if (existsSync(BLUEPRINT_SRC)) {
+    const src = blueprintKey(readFileSync(BLUEPRINT_SRC, 'utf8'), p.blueprintHeading);
+    const fmt = (m: Map<number, string> | null) => (m ? [...m].sort((a, b) => a[0] - b[0]).map(([n, k]) => `${n}${k}`).join(' ') : 'missing');
+    if (fmt(src) !== fmt(bp)) errors.push(`content/KEYS.md is stale for "${p.blueprintHeading}" (BLUEPRINT.md differs); run \`npm run keys\``);
+  }
+  if (!bp) errors.push(`No answer key found under "${p.blueprintHeading}" in content/KEYS.md; run \`npm run keys\``);
   else {
-    if (bp.size !== expectedTotal) errors.push(`BLUEPRINT key under "${p.blueprintHeading}" has ${bp.size} entries, expected ${expectedTotal}`);
+    if (bp.size !== expectedTotal) errors.push(`Key under "${p.blueprintHeading}" has ${bp.size} entries, expected ${expectedTotal}`);
     let match = 0;
     for (const ps of parsed) for (const q of ps.paper.questions) {
       const k = ps.sol.explanations[q.number]?.answer;
       const b = bp.get(q.number);
-      if (b === undefined) errors.push(`Q${q.number}: not in the BLUEPRINT key`);
-      else if (k !== b) errors.push(`Q${q.number}: solutions key ${k ?? 'missing'} ≠ BLUEPRINT key ${b}`);
+      if (b === undefined) errors.push(`Q${q.number}: not in the KEYS.md key`);
+      else if (k !== b) errors.push(`Q${q.number}: solutions key ${k ?? 'missing'} ≠ KEYS.md key ${b}`);
       else match++;
     }
     blueprint = `${match}/${expectedTotal} keys match`;
@@ -165,10 +172,10 @@ function renderReport(reports: PaperReport[]) {
   const L: string[] = [];
   L.push('# Import validation report', '', `Generated: ${new Date().toISOString()}`, '');
   L.push(`**Result:** ${errs === 0 ? 'PASS' : 'FAIL'}: ${totalQ} questions imported from ${reports.length} papers, ${errs} error(s).`, '');
-  L.push('**Sources:** `content/<paper>/*.md` (byte-identical copies of the originals in `~/Desktop/XAT2027/<paper>/`) and `content/BLUEPRINT.md` for the final keys. The sources are read-only inputs.', '');
+  L.push('**Sources:** `content/<paper>/*.md` (byte-identical copies of the originals in `~/Desktop/XAT2027/<paper>/`) and `content/KEYS.md` for the final keys (extracted from `BLUEPRINT.md`, which is kept outside the repo). The sources are read-only inputs.', '');
   L.push('## Summary', '', '| Paper | Section | Questions | Numbers | Groups (with shared text) | Key letters A/B/C/D/E |', '|---|---|---|---|---|---|');
   for (const r of reports) for (const s of r.sections) L.push(`| ${r.title} (\`${r.id}\`) | ${s.id} | ${s.questions} | ${s.range} | ${s.groups} (${s.sharedTexts}) | ${['A', 'B', 'C', 'D', 'E'].map((k) => s.letters[k]).join('/')} |`);
-  L.push('', '## Answer keys versus BLUEPRINT.md', '', '| Paper | Result |', '|---|---|');
+  L.push('', '## Answer keys versus KEYS.md', '', '| Paper | Result |', '|---|---|');
   for (const r of reports) L.push(`| ${r.title} | ${r.blueprint} |`);
   L.push('', '## Content copies', '');
   for (const r of reports) r.bytes.forEach((b) => L.push(`- ${b}`));
@@ -176,7 +183,7 @@ function renderReport(reports: PaperReport[]) {
   L.push('- **Questions:** each section holds exactly the expected number of questions, numbered contiguously from its first number, each once and in order. Parsed counts equal the number of `**N.**` markers in the source.');
   L.push('- **Options:** every question has exactly five non-empty options, (A) to (E), in order, with no text after them. Option-line totals equal the source.');
   L.push('- **Groups:** every passage, caselet, poem or data set holds exactly the questions its heading names and has shared text.');
-  L.push('- **Keys:** every question has an "Answer X" heading in its solutions file with X in A–E, agreeing with the key table (and the horizontal key where present), and every key equals the final key recorded in `BLUEPRINT.md`. No duplicate or orphan explanations.');
+  L.push('- **Keys:** every question has an "Answer X" heading in its solutions file with X in A–E, agreeing with the key table (and the horizontal key where present), and every key equals the final key in `content/KEYS.md`, which in turn must equal `BLUEPRINT.md` when that file is present locally. No duplicate or orphan explanations.');
   L.push('- **Explanations:** every question has an explanation, or is covered by a shared set explanation.');
   L.push('- **Verbatim text:** every heading, direction, shared-text line, stem line and option shown to the candidate appears verbatim in the source file.');
   L.push('- **Candidate-facing text:** no design labels (e.g. "2026-like", "2024-hard", "Difficulty:", "Trap:", "distractor", "audit trail", difficulty table cells) and no raw HTML in anything shown during a test. Paper titles are checked too.');
@@ -192,7 +199,7 @@ function renderReport(reports: PaperReport[]) {
     L.push('');
   }
   L.push('## Limits of this validation', '');
-  L.push('These checks are structural and textual. They confirm that the simulator shows exactly what the source papers contain, scored with the keys recorded in the solutions and in `BLUEPRINT.md`. They do not re-solve the questions; that was done by the blind-solver audits and the QA brute-force script recorded in `BLUEPRINT.md`.');
+  L.push('These checks are structural and textual. They confirm that the simulator shows exactly what the source papers contain, scored with the keys recorded in the solutions and in `content/KEYS.md`. They do not re-solve the questions; that was done separately before the keys were finalised.');
   return L.join('\n') + '\n';
 }
 
@@ -203,7 +210,7 @@ if (isMain) {
   writeFileSync(join(here, '..', 'reports', 'IMPORT_VALIDATION.md'), renderReport(reports));
   const errs = reports.reduce((a, r) => a + r.errors.length, 0);
   for (const r of reports) {
-    console.log(`${r.id}: ${r.sections.map((s) => `${s.id} ${s.questions}Q`).join(', ')} | BLUEPRINT ${r.blueprint} | errors ${r.errors.length} warnings ${r.warnings.length}`);
+    console.log(`${r.id}: ${r.sections.map((s) => `${s.id} ${s.questions}Q`).join(', ')} | keys ${r.blueprint} | errors ${r.errors.length} warnings ${r.warnings.length}`);
     r.errors.forEach((e) => console.log('  ERROR', e));
     r.warnings.forEach((w) => console.log('  warn ', w));
   }

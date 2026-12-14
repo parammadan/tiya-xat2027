@@ -5,3 +5,5 @@ e2e/screenshots/
 .DS_Store
 *.log
 .env*
+content/BLUEPRINT.md
+BLUEPRINT.md

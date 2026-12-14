@@ -2,7 +2,7 @@ export type SectionId = 'QA' | 'DM' | 'VALR';
 
 export interface SectionMeta { short: string; long: string; suggestedMinutes: number; calculator: boolean }
 
-/** Candidate-facing section names. Tab order in a full mock follows the official XAT order: QA & DI, DM, VALR. */
+/** Candidate-facing section names. Tab order comes from the paper registry (full mocks: VALR, DM, QA & DI, numbered 1–75). */
 export const SECTION_META: Record<SectionId, SectionMeta> = {
   QA: { short: 'QA & DI', long: 'Quantitative Ability & Data Interpretation', suggestedMinutes: 65, calculator: true },
   DM: { short: 'Decision Making', long: 'Decision Making', suggestedMinutes: 50, calculator: false },

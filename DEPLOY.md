@@ -9,7 +9,7 @@ Nothing has been pushed or deployed. The repository exists only locally (`git in
 
 ### Before making the repository public, decide on
 
-- **`content/BLUEPRINT.md`** is copied in so CI can cross-check every key. It also contains the internal design register (difficulty notes, audit trail, topic register, "2026-like" labels). None of it is shown in the app, but it would be readable in a public repo. Options: accept it, or replace it with a keys-only file and point `blueprintHeading`/`BLUEPRINT` in `scripts/validate.ts` at that.
+- `BLUEPRINT.md` (the internal design register) is **not** in the repo or its history. Only `content/KEYS.md` (heading + key line per paper, generated locally by `npm run keys`) is committed, and CI cross-checks every key against it.
 - Tiya's name, every question, every key and every solution become public (same trade-off as the CAT site).
 
 ### How it deploys
@@ -20,12 +20,12 @@ Nothing has been pushed or deployed. The repository exists only locally (`git in
 |---|---|
 | Install | `npm ci` |
 | Import the papers listed in `scripts/papers.ts` | `npm run import` |
-| Validate questions, options, keys (vs solutions and BLUEPRINT.md) | `npm run validate` (fails the deploy on any error) |
+| Validate questions, options, keys (vs solutions and `content/KEYS.md`) | `npm run validate` (fails the deploy on any error) |
 | Unit tests | `npm test` |
 | Type-check and build `dist/` | `npx tsc --noEmit && npx vite build` |
 | Publish | official `actions/upload-pages-artifact` and `actions/deploy-pages` |
 
-In CI the byte-identical check against `~/Desktop/XAT2027/<paper>/` is skipped (the originals are not in the repo); it runs locally on every `npm run validate`.
+In CI the byte-identical check against `~/Desktop/XAT2027/<paper>/` is skipped (the originals are not in the repo); it runs locally on every `npm run validate`, as does the check that `content/KEYS.md` matches `~/Desktop/XAT2027/BLUEPRINT.md`.
 
 ### First deploy, step by step
 

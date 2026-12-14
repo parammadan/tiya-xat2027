@@ -21,9 +21,9 @@ export interface PaperEntry {
   section?: SectionId;
   /** Countdown length. Full mocks: 170 (Part 1). Sectionals: the suggested time (VALR 55, DM 50, QA 65). */
   durationMinutes: number;
-  /** Sections in tab order. Full mocks follow the official order: QA & DI, DM, VALR. */
+  /** Sections in tab order. Full mocks list VALR, DM, QA & DI so question numbers run 1–75 continuously, as in the PDFs. */
   sections: SectionSource[];
-  /** Heading in content/BLUEPRINT.md under which the final answer key ("1C 2A …") is recorded. */
+  /** Heading in BLUEPRINT.md (and in the extracted content/KEYS.md) under which the final answer key ("1C 2A …") is recorded. */
   blueprintHeading: string;
 }
 
@@ -34,9 +34,9 @@ export const PAPERS: PaperEntry[] = [
     kind: 'full',
     durationMinutes: 170,
     sections: [
-      { id: 'QA', paper: 'Full1_QA.md', solutions: 'Full1_QA_Solutions.md', expectedCount: 28, firstNumber: 48 },
-      { id: 'DM', paper: 'Full1_DM.md', solutions: 'Full1_DM_Solutions.md', expectedCount: 21, firstNumber: 27 },
       { id: 'VALR', paper: 'Full1_VALR.md', solutions: 'Full1_VALR_Solutions.md', expectedCount: 26, firstNumber: 1 },
+      { id: 'DM', paper: 'Full1_DM.md', solutions: 'Full1_DM_Solutions.md', expectedCount: 21, firstNumber: 27 },
+      { id: 'QA', paper: 'Full1_QA.md', solutions: 'Full1_QA_Solutions.md', expectedCount: 28, firstNumber: 48 },
     ],
     blueprintHeading: '### Full Mock 1',
   },
@@ -63,6 +63,17 @@ export const PAPERS: PaperEntry[] = [
     blueprintHeading: '### DM Sectional 2',
   },
   {
+    id: 'dm3',
+    title: 'Decision Making Sectional 3',
+    kind: 'sectional',
+    section: 'DM',
+    durationMinutes: 50,
+    sections: [
+      { id: 'DM', paper: 'DM3_QuestionPaper.md', solutions: 'DM3_Solutions.md', expectedCount: 21, firstNumber: 1 },
+    ],
+    blueprintHeading: '### DM Sectional 3',
+  },
+  {
     id: 'qa1',
     title: 'QA & DI Sectional 1',
     kind: 'sectional',
@@ -85,6 +96,17 @@ export const PAPERS: PaperEntry[] = [
     blueprintHeading: '### QA Sectional 2',
   },
   {
+    id: 'qa3',
+    title: 'QA & DI Sectional 3',
+    kind: 'sectional',
+    section: 'QA',
+    durationMinutes: 65,
+    sections: [
+      { id: 'QA', paper: 'QA3_QuestionPaper.md', solutions: 'QA3_Solutions.md', expectedCount: 28, firstNumber: 1 },
+    ],
+    blueprintHeading: '### QA Sectional 3',
+  },
+  {
     id: 'valr1',
     title: 'VALR Sectional 1',
     kind: 'sectional',
@@ -94,5 +116,16 @@ export const PAPERS: PaperEntry[] = [
       { id: 'VALR', paper: 'VALR1_QuestionPaper.md', solutions: 'VALR1_Solutions.md', expectedCount: 26, firstNumber: 1 },
     ],
     blueprintHeading: '### VALR Sectional 1',
+  },
+  {
+    id: 'valr2',
+    title: 'VALR Sectional 2',
+    kind: 'sectional',
+    section: 'VALR',
+    durationMinutes: 55,
+    sections: [
+      { id: 'VALR', paper: 'VALR2_QuestionPaper.md', solutions: 'VALR2_Solutions.md', expectedCount: 26, firstNumber: 1 },
+    ],
+    blueprintHeading: '### VALR Sectional 2',
   },
 ];

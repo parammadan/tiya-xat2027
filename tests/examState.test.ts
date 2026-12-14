@@ -6,6 +6,9 @@ const p = fakePaper();
 const fresh = () => freshAttempt(p);
 
 describe('palette state transitions (all five statuses)', () => {
+  it('numbering runs 1–75 in tab order', () => {
+    expect(p.questions.map((q) => q.number)).toEqual(Array.from({ length: 75 }, (_, i) => i + 1));
+  });
   it('starts with Q1 Not Answered and the rest Not Visited', () => {
     expect(statusCounts(fresh().states)).toEqual({ notVisited: 74, notAnswered: 1, answered: 0, marked: 0, answeredMarked: 0 });
   });
@@ -58,24 +61,25 @@ describe('palette state transitions (all five statuses)', () => {
 
 describe('sections', () => {
   it('Save & Next on the last question of a section goes to the first question of the next section', () => {
-    let a = goTo(fresh(), 27); // last QA question (idx 27)
+    let a = goTo(fresh(), 25); // last VALR question (Q26)
     a = saveAndNext(selectDraft(a, 'A'));
-    expect(a.current).toBe(28); // first DM question
+    expect(a.current).toBe(26); // first DM question (Q27)
     expect(a.sections.find((s) => s.first === a.current)?.id).toBe('DM');
-    a = markAndNext(goTo(a, 48)); // last DM
-    expect(a.current).toBe(49); // first VALR
+    a = markAndNext(goTo(a, 46)); // last DM (Q47)
+    expect(a.current).toBe(47); // first QA (Q48)
+    expect(p.questions[a.current].number).toBe(48);
   });
   it('Save & Next on the very last question wraps to the first question of the first section', () => {
     const a = saveAndNext(goTo(fresh(), 74));
     expect(a.current).toBe(0);
   });
   it('a section tab opens its first question, then returns to the last one viewed there', () => {
-    let a = switchSection(fresh(), 'VALR');
-    expect(a.current).toBe(49);
+    let a = switchSection(fresh(), 'QA');
+    expect(a.current).toBe(47);
     a = goTo(a, 55);
-    a = switchSection(a, 'QA');
-    expect(a.current).toBe(0);
     a = switchSection(a, 'VALR');
+    expect(a.current).toBe(0);
+    a = switchSection(a, 'QA');
     expect(a.current).toBe(55);
   });
   it('switching sections discards an unsaved selection', () => {

@@ -1,8 +1,9 @@
 // End-to-end checks against the production build, driven by real Chrome (playwright-core + system Chrome).
 // Usage: npm run build && npm run e2e      (E2E_URL=<deployed url> npm run e2e runs against a live site instead)
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import PAPERS from '../src/data/papers.json' with { type: 'json' };
 
 const PORT = 4173;
 const LIVE = process.env.E2E_URL || '';
@@ -10,7 +11,21 @@ const BASE = LIVE || `http://localhost:${PORT}/tiya-xat2027/`;
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const SHOTS = new URL('./screenshots/', import.meta.url).pathname;
 const KEY = 'tiya-xat2027.v1';
+rmSync(SHOTS, { recursive: true, force: true });
 mkdirSync(SHOTS, { recursive: true });
+
+// Everything paper-specific is derived from the imported registry (src/data/papers.json), so adding a paper needs no e2e edit.
+const SECTION_ORDER = ['QA', 'DM', 'VALR'];
+const SHORT = { QA: 'QA & DI', DM: 'Decision Making', VALR: 'VALR' };
+const FULLS = PAPERS.filter((p) => p.kind === 'full');
+const SECTIONALS = SECTION_ORDER.flatMap((s) => PAPERS.filter((p) => p.kind === 'sectional' && p.section === s));
+const CARD_ORDER = [...FULLS, ...SECTIONALS].map((p) => p.id);
+const SEC_GROUPS = new Set(SECTIONALS.map((p) => p.section)).size;
+const allowance = (n, count) => Math.round((n * count) / 75);
+const FULL1 = PAPERS.find((p) => p.id === 'full1');
+const key = (n) => FULL1.questions.find((q) => q.number === n).answer;
+const wrong = (n) => 'ABCDE'.split('').find((k) => k !== key(n));
+let attempts = 0;
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`); };
@@ -67,6 +82,15 @@ async function submitNow() {
   await btn('Yes, submit').click();
   await page.waitForSelector('[data-testid="score"]');
 }
+/** Extra checks for specific papers' content, run while that sectional is open (skipped if the paper is absent). */
+const EXTRA = {
+  dm1: async () => { await tile(3).click(); check('dm1: numbered provision list renders inside the question', (await page.locator('.pane.right .stem ol li').count()) === 5); },
+  qa1: async () => { await tile(8).click(); check('qa1 set: table and bullet list in the left pane', (await page.locator('.pane.left table').count()) === 1 && (await page.locator('.pane.left ul li').count()) >= 3); },
+  valr1: async () => {
+    await tile(16).click(); check('valr1 poem keeps its line breaks', (await page.locator('.pane.left blockquote br').count()) >= 5);
+    await tile(21).click(); check('valr1 grammar item: numbered sentences, full width', (await page.locator('.pane.left').count()) === 0 && (await page.locator('.pane.right .stem ol li').count()) >= 5);
+  },
+};
 async function setDeadline(offsetMs) {
   await page.evaluate(([k, off]) => {
     const s = JSON.parse(localStorage.getItem(k)); const a = s.attempts.find((x) => x.submittedAt === null); a.deadline = Date.now() + off; localStorage.setItem(k, JSON.stringify(s));
@@ -80,15 +104,18 @@ try {
   await page.reload();
   check('Dashboard title', (await page.title()) === 'TIYA MADAN | XAT 2027');
   const cards = await page.locator('.mock-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-paper')));
-  check('Dashboard lists the six papers, full mock first, then sectionals by section', cards.join() === 'full1,qa1,qa2,dm1,dm2,valr1', cards.join());
+  check(`Dashboard lists all ${PAPERS.length} registered papers, full mocks first, then sectionals by section (QA, DM, VALR)`, cards.join() === CARD_ORDER.join(), cards.join());
   const dash = await page.locator('body').textContent();
-  check('Display names shown', ['XAT Full Mock 1', 'Decision Making Sectional 1', 'Decision Making Sectional 2', 'QA & DI Sectional 1', 'QA & DI Sectional 2', 'VALR Sectional 1'].every((t) => dash.includes(t)));
-  check('Sectionals grouped by section', (await page.locator('.sec-group').count()) === 3 && dash.indexOf('Quantitative Ability & Data Interpretation') < dash.indexOf('Decision Making Sectional 1'));
+  const missingTitles = PAPERS.filter((p) => !dash.includes(p.title)).map((p) => p.title);
+  check('Display names shown for every paper', missingTitles.length === 0, missingTitles.join(', '));
+  check(`Sectionals grouped by section (${SEC_GROUPS} groups)`, (await page.locator('.sec-group').count()) === SEC_GROUPS);
   check('Personal note on the dashboard', dash.includes('Aspiring XLRI Student | XAT 2027') && dash.includes('Every question you solve brings you one step closer to the dream.'));
   check('Countdown to XAT day shown', /3 January 2027, 2:00 PM IST/.test(await page.locator('[data-testid="countdown"]').textContent()));
   check('No internal labels on the dashboard', !INTERNAL.test(dash), (dash.match(INTERNAL) || [''])[0]);
   check('Skip allowance defaults to N = 12', await page.locator('[data-testid="skip-12"]').isChecked());
-  check('Sectional card shows pro-rated allowance 3 (21 Qs, N = 12)', (await page.locator('.mock-card[data-paper="dm1"]').innerText()).includes('Pro-rated skip allowance\n3'));
+  const badAllow = [];
+  for (const p of SECTIONALS) if (!(await page.locator(`.mock-card[data-paper="${p.id}"]`).innerText()).includes(`Pro-rated skip allowance\n${allowance(12, p.questionCount)}`)) badAllow.push(p.id);
+  check('Every sectional card shows round(12 × questions / 75) as its skip allowance', badAllow.length === 0, badAllow.join(', '));
   await page.screenshot({ path: SHOTS + '01-dashboard.png', fullPage: true });
   let f = await fits(); check('Dashboard: no horizontal scroll at 1366', f.w <= f.iw, JSON.stringify(f));
 
@@ -109,13 +136,14 @@ try {
   const timerBox = await page.locator('.timer').boundingBox();
   check('Timer sits in the upper-right corner', timerBox.x > 1100 && timerBox.y < 60, JSON.stringify(timerBox));
   const tabs = await page.locator('.section-tab').allInnerTexts();
-  check('Section tabs in official order: QA & DI, Decision Making, VALR', tabs.join('|') === 'QA & DI|Decision Making|VALR', tabs.join('|'));
-  check('Starts on QA & DI, Question No. 48', (await activeTab()) === 'QA & DI' && (await qno()) === 'Question No. 48');
-  check('Palette shows the 28 QA questions', (await page.locator('.palette-grid .tile').count()) === 28);
+  check('Section tabs: VALR, Decision Making, QA & DI (numbered 1–75)', tabs.join('|') === 'VALR|Decision Making|QA & DI', tabs.join('|'));
+  check('Starts on VALR, Question No. 1', (await activeTab()) === 'VALR' && (await qno()) === 'Question No. 1');
+  check('Palette shows the 26 VALR questions', (await page.locator('.palette-grid .tile').count()) === 26);
+  check('No calculator in VALR', (await page.locator('[data-testid="calc-btn"]').count()) === 0);
   check('Five options (A)–(E) as radio buttons', (await page.locator('.pane.right input[type="radio"]').count()) === 5);
   check('Candidate panel shows Tiya Madan with an avatar', (await page.locator('.palette-candidate').innerText()).includes('Tiya Madan') && (await page.locator('.palette-candidate svg').count()) === 1);
   check('Buttons present: Mark for Review & Next, Clear Response, Save & Next', (await btn('Mark for Review & Next').count()) + (await btn('Clear Response').count()) + (await btn('Save & Next').count()) === 3);
-  await page.screenshot({ path: SHOTS + '03-exam-qa.png' });
+  await page.screenshot({ path: SHOTS + '03-exam-start.png' });
   f = await fits(); check('Exam fits 1366×768 without page scroll', f.w <= f.iw && f.h <= f.ih, JSON.stringify(f));
   let txt = await bodyText();
   check('No internal labels visible during the exam', !INTERNAL.test(txt), (txt.match(INTERNAL) || [''])[0]);
@@ -123,36 +151,38 @@ try {
   check('No answers or solutions visible during the test', (await page.locator('.explanation, .opt-correct, .opt-badge').count()) === 0);
 
   // ---------- 4. Palette status transitions ----------
-  check('Q48 opened → Not Answered; Q49 → Not Visited', (await status(48)) === 'notAnswered' && (await status(49)) === 'notVisited');
-  await opt('B').click();
+  check('Q1 opened → Not Answered; Q2 → Not Visited', (await status(1)) === 'notAnswered' && (await status(2)) === 'notVisited');
+  await opt(key(1)).click();
   await btn('Save & Next').click();
-  check('Save & Next → Q48 Answered (green)', (await status(48)) === 'answered');
-  check('Save & Next moved to Question No. 49', (await qno()) === 'Question No. 49');
+  check('Save & Next → Q1 Answered (green)', (await status(1)) === 'answered');
+  check('Save & Next moved to Question No. 2', (await qno()) === 'Question No. 2');
   await opt('A').click();
-  await tile(51).click();
-  check('Unsaved selection discarded on navigation → Q49 Not Answered (red)', (await status(49)) === 'notAnswered');
+  await tile(4).click();
+  check('Unsaved selection discarded on navigation → Q2 Not Answered (red)', (await status(2)) === 'notAnswered');
   await btn('Mark for Review & Next').click();
-  check('Mark for Review without an answer → Q51 Marked for Review (purple)', (await status(51)) === 'marked');
-  await opt('C').click();
+  check('Mark for Review without an answer → Q4 Marked for Review (purple)', (await status(4)) === 'marked');
+  await opt(key(5)).click();
   await btn('Mark for Review & Next').click();
-  check('Mark for Review with an answer → Q52 Answered & Marked (purple + tick)', (await status(52)) === 'answeredMarked');
-  const tick = await tile(52).evaluate((el) => getComputedStyle(el, '::after').content);
+  check('Mark for Review with an answer → Q5 Answered & Marked (purple + tick)', (await status(5)) === 'answeredMarked');
+  const tick = await tile(5).evaluate((el) => getComputedStyle(el, '::after').content);
   check('Answered & Marked tile carries the green tick badge', tick.includes('✓'), tick);
   await opt('B').click();
   check('Selecting an option checks its radio', await page.locator('.pane.right input[value="B"]').isChecked());
   await opt('B').click();
   check('Clicking the selected option again deselects it', !(await page.locator('.pane.right input[value="B"]').isChecked()) && (await page.locator('.pane.right .opt-selected').count()) === 0);
-  await tile(48).click();
+  await tile(1).click();
   await btn('Clear Response').click();
-  check('Clear Response → Q48 Not Answered and radio cleared', (await status(48)) === 'notAnswered' && (await page.locator('.pane.right input:checked').count()) === 0);
-  await opt('B').click();
+  check('Clear Response → Q1 Not Answered and radio cleared', (await status(1)) === 'notAnswered' && (await page.locator('.pane.right input:checked').count()) === 0);
+  await opt(key(1)).click();
   await btn('Save & Next').click();
-  check('Re-saved Q48 → Answered', (await status(48)) === 'answered');
+  check('Re-saved Q1 → Answered', (await status(1)) === 'answered');
   const legend = await page.locator('.palette .legend').innerText();
   check('Legend shows counts for all five statuses', ['Answered', 'Not Answered', 'Not Visited', 'Marked for Review', 'Answered & Marked for Review'].every((s) => legend.includes(s)));
   await page.screenshot({ path: SHOTS + '04-palette-statuses.png' });
 
   // ---------- 5. Calculator (QA only) ----------
+  await page.locator('.section-tab[data-section="QA"]').click();
+  check('QA & DI tab → Question No. 48, 28 palette tiles', (await qno()) === 'Question No. 48' && (await page.locator('.palette-grid .tile').count()) === 28);
   check('Calculator button visible in QA & DI', await page.locator('[data-testid="calc-btn"]').isVisible());
   await page.locator('[data-testid="calc-btn"]').click();
   for (const k of ['sqrt', '1', '4', '4', ')', '+', '2', 'xʸ', '3', '=']) await page.locator(`.calc button[data-key="${k}"]`).click();
@@ -186,7 +216,7 @@ try {
 
   // ---------- 8. Sections, split view, calculator visibility ----------
   await page.locator('.section-tab[data-section="VALR"]').click();
-  check('VALR tab → Question No. 1, tab highlighted, 26 palette tiles', (await qno()) === 'Question No. 1' && (await activeTab()) === 'VALR' && (await page.locator('.palette-grid .tile').count()) === 26);
+  check('VALR tab returns to the last VALR question viewed (Q2), tab highlighted, 26 tiles', (await qno()) === 'Question No. 2' && (await activeTab()) === 'VALR' && (await page.locator('.palette-grid .tile').count()) === 26);
   check('Calculator hidden (and closed) in VALR', (await page.locator('[data-testid="calc-btn"]').count()) === 0 && (await page.locator('.calc').count()) === 0);
   check('Passage in a left scrollable pane, question on the right', (await page.locator('.pane.left .panel-label').innerText()).startsWith('Passage 1') && await page.locator('.pane.left').evaluate((el) => getComputedStyle(el).overflowY === 'auto'));
   await page.screenshot({ path: SHOTS + '07-exam-valr-passage.png' });
@@ -196,7 +226,7 @@ try {
   check('Para jumble is a standalone question at full width', (await page.locator('.pane.left').count()) === 0 && (await page.locator('.q-label').innerText()).startsWith('Para jumbles'));
   await page.locator('.section-tab[data-section="DM"]').click();
   check('DM tab → Question No. 27 with Caselet 1 on the left; no calculator', (await qno()) === 'Question No. 27' && (await page.locator('.pane.left .panel-label').innerText()).startsWith('Caselet 1') && (await page.locator('[data-testid="calc-btn"]').count()) === 0);
-  await opt('A').click(); await btn('Save & Next').click(); // Q27 key is B → wrong (−0.25)
+  await opt(wrong(27)).click(); await btn('Save & Next').click(); // wrong answer (−0.25)
   await page.locator('.section-tab[data-section="VALR"]').click();
   check('Section tab returns to the last question viewed there (Q19)', (await qno()) === 'Question No. 19');
   await page.locator('.section-tab[data-section="QA"]').click();
@@ -224,16 +254,17 @@ try {
   check('"<" restores the palette', (await page.locator('.palette').count()) === 1);
 
   // ---------- 10. Save & Next across sections ----------
-  await page.locator('.section-tab[data-section="QA"]').click();
-  await tile(75).click();
-  await btn('Save & Next').click();
-  check('Save & Next on the last QA question → first DM question (Q27)', (await activeTab()) === 'Decision Making' && (await qno()) === 'Question No. 27');
-  await tile(47).click();
-  await btn('Save & Next').click();
-  check('Save & Next on the last DM question → first VALR question (Q1)', (await activeTab()) === 'VALR' && (await qno()) === 'Question No. 1');
+  await page.locator('.section-tab[data-section="VALR"]').click();
   await tile(26).click();
   await btn('Save & Next').click();
-  check('Save & Next on the very last question → first question of the first section', (await activeTab()) === 'QA & DI' && (await qno()) === 'Question No. 48');
+  check('Save & Next on the last VALR question (Q26) → first DM question (Q27)', (await activeTab()) === 'Decision Making' && (await qno()) === 'Question No. 27');
+  await tile(47).click();
+  await btn('Save & Next').click();
+  check('Save & Next on the last DM question (Q47) → first QA question (Q48)', (await activeTab()) === 'QA & DI' && (await qno()) === 'Question No. 48');
+  await tile(75).click();
+  await btn('Save & Next').click();
+  check('Save & Next on Q75 → back to Question No. 1', (await activeTab()) === 'VALR' && (await qno()) === 'Question No. 1');
+  await page.locator('.section-tab[data-section="QA"]').click();
   await tile(60).click();
 
   // ---------- 11. Refresh mid-exam ----------
@@ -245,8 +276,9 @@ try {
   const tAfter = await page.locator('[data-testid="timer"]').innerText();
   const deadlineAfter = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).attempts.find((a) => a.submittedAt === null).deadline, KEY);
   check('Refresh keeps the deadline (timer not reset)', deadlineAfter === deadlineBefore && secs(tAfter) <= secs(tBefore) && tAfter !== '02:50:00', `${tBefore} → ${tAfter}`);
-  check('Refresh keeps answers and statuses', (await status(48)) === 'answered' && (await status(51)) === 'marked' && (await status(52)) === 'answeredMarked' && (await status(49)) === 'notAnswered');
   check('Refresh keeps the current question', (await qno()) === 'Question No. 60');
+  await page.locator('.section-tab[data-section="VALR"]').click();
+  check('Refresh keeps answers and statuses', (await status(1)) === 'answered' && (await status(4)) === 'marked' && (await status(5)) === 'answeredMarked' && (await status(2)) === 'notAnswered');
 
   // ---------- 12. Submit → result → review ----------
   await btn('Submit').click();
@@ -256,7 +288,8 @@ try {
   await page.screenshot({ path: SHOTS + '10-submit-summary.png' });
   await btn('Yes, submit').click();
   await page.waitForSelector('[data-testid="score"]');
-  // Saved: Q48 B (correct), Q52 C answered & marked (correct), Q27 A (wrong). 72 unattempted, allowance 12 → 60 × −0.10.
+  attempts++;
+  // Saved: Q1 and Q5 (answered & marked) correct, Q27 wrong. 72 unattempted, allowance 12 → 60 × −0.10.
   const score = await page.locator('[data-testid="score"]').innerText();
   check('Score = 2 − 0.25 − 6.0 = −4.25', score === '−4.25', score);
   check('Skip penalty shown: −6 (60 × −0.10)', (await page.locator('[data-testid="skip-penalty"]').innerText()).includes('60 × −0.10'));
@@ -276,18 +309,17 @@ try {
 
   await page.goto(`${BASE}#/review/${attemptId}`);
   await page.waitForSelector('.explanation');
-  check('Review shows the solution explanation and the key', (await page.locator('.explanation').first().innerText()).length > 120 && (await page.locator('[data-testid="key"]').innerText()) === 'B');
+  check('Review opens on Q1 with its solution explanation and key', (await page.locator('.explanation').first().innerText()).length > 120 && (await page.locator('[data-testid="key"]').innerText()) === key(1));
   await page.locator('[data-filter-outcome="incorrect"]').click();
   check('Wrong filter lists exactly Q27', (await page.locator('.review-qnav .qchip').allInnerTexts()).join(',') === '27');
   check('Review marks the correct option and the wrong answer', (await page.locator('.opt-correct').count()) === 1 && (await page.locator('.opt-wrong').count()) === 1);
   await page.locator('[data-filter-outcome="correct"]').click();
-  check('Correct filter lists Q48 and Q52', (await page.locator('.review-qnav .qchip').allInnerTexts()).join(',') === '48,52');
+  check('Correct filter lists Q1 and Q5', (await page.locator('.review-qnav .qchip').allInnerTexts()).join(',') === '1,5');
   await page.locator('[data-filter-outcome="unattempted"]').click();
   check('Skipped filter lists 72 questions', (await page.locator('.review-qnav .qchip').count()) === 72);
-  await page.locator('[data-filter-section="VALR"]').click();
-  check('Section filter narrows to VALR (26 skipped)', (await page.locator('.review-qnav .qchip').count()) === 26);
-  await page.locator('[data-filter-outcome="all"]').click();
   await page.locator('[data-filter-section="QA"]').click();
+  check('Section filter narrows to QA & DI (28 skipped)', (await page.locator('.review-qnav .qchip').count()) === 28);
+  await page.locator('[data-filter-outcome="all"]').click();
   await page.locator('.review-qnav .qchip', { hasText: /^73$/ }).click();
   check('Set question without its own explanation shows the set solution', (await page.locator('details.notes[open]').innerText()).includes('Each team plays 4 matches'));
   await page.locator('[data-filter-section="all"]').click();
@@ -296,57 +328,54 @@ try {
   await page.screenshot({ path: SHOTS + '12-review.png' });
   f = await fits(); check('Review fits 1366 width', f.w <= f.iw);
 
-  // ---------- 13. Sectionals ----------
-  await page.goto(`${BASE}#/paper/dm1`);
-  check('DM sectional instructions show the suggested-time label and pro-rated allowance', (await bodyText()).includes('suggested time; XAT has no sectional limit') && (await page.locator('[data-testid="pretest-details"]').innerText()).includes('Pro-rated skip allowance\t3'));
-  await begin('dm1');
-  check('dm1 starts: 21 questions, one Decision Making tab, timer 00:50:00', (await page.locator('.palette-grid .tile').count()) === 21 && (await page.locator('.section-tab').allInnerTexts()).join() === 'Decision Making' && (await page.locator('[data-testid="timer"]').innerText()).startsWith('00:'));
-  check('dm1: caselet on the left, no calculator', (await page.locator('.pane.left .panel-label').innerText()).startsWith('Caselet 1') && (await page.locator('[data-testid="calc-btn"]').count()) === 0);
-  txt = await bodyText();
-  check('dm1: no internal labels or personal note during the exam', !INTERNAL.test(txt) && !NOTE.test(txt), (txt.match(INTERNAL) || [''])[0]);
-  await tile(3).click();
-  check('dm1: numbered provision list renders inside the question', (await page.locator('.pane.right .stem ol li').count()) === 5);
-  await page.screenshot({ path: SHOTS + '13-exam-dm1.png' });
-  await setDeadline(-1000);
-  await page.reload();
-  await page.waitForSelector('[data-testid="score"]', { timeout: 8000 });
-  check('Return after the deadline → attempt auto-submitted and result shown', (await page.locator('main').innerText()).includes('submitted automatically'));
-  check('dm1 all blank: 21 − 3 = 18 × −0.10 = −1.8', (await page.locator('[data-testid="score"]').innerText()) === '−1.8');
-
-  await begin('qa1');
-  check('qa1 starts: 28 questions, calculator available', (await page.locator('.palette-grid .tile').count()) === 28 && await page.locator('[data-testid="calc-btn"]').isVisible());
-  await tile(8).click();
-  check('qa1 set: table and bullet list in the left pane', (await page.locator('.pane.left table').count()) === 1 && (await page.locator('.pane.left ul li').count()) >= 3);
-  await page.screenshot({ path: SHOTS + '14-exam-qa1-set.png' });
-  await submitNow();
-
-  await begin('qa2');
-  check('qa2 starts: 28 questions, calculator available, timer 01:05:00', (await page.locator('.palette-grid .tile').count()) === 28 && await page.locator('[data-testid="calc-btn"]').isVisible() && (await page.locator('[data-testid="timer"]').innerText()).startsWith('01:0'));
-  let tables = 0;
-  for (const n of [4, 11, 18, 25]) { await tile(n).click(); tables += (await page.locator('.pane.left table').count()) > 0 ? 1 : 0; }
-  check('qa2: all four sets show their tables in the left pane', tables === 4, `${tables}/4`);
-  await submitNow();
-
-  await begin('valr1');
-  check('valr1 starts: 26 questions, one VALR tab, no calculator, timer 00:55:00', (await page.locator('.palette-grid .tile').count()) === 26 && (await page.locator('.section-tab').allInnerTexts()).join() === 'VALR' && (await page.locator('[data-testid="calc-btn"]').count()) === 0 && (await page.locator('[data-testid="timer"]').innerText()).startsWith('00:5'));
-  await tile(16).click();
-  check('valr1 poem keeps its line breaks', (await page.locator('.pane.left blockquote br').count()) >= 5);
-  await tile(21).click();
-  check('valr1 grammar item: numbered sentences, full width', (await page.locator('.pane.left').count()) === 0 && (await page.locator('.pane.right .stem ol li').count()) >= 5);
-  txt = await bodyText();
-  check('valr1: no internal labels or personal note during the exam', !INTERNAL.test(txt) && !NOTE.test(txt), (txt.match(INTERNAL) || [''])[0]);
-  await page.screenshot({ path: SHOTS + '14b-exam-valr1-grammar.png' });
-  await submitNow();
-
-  await begin('dm2');
-  check('dm2 starts with 21 questions', (await page.locator('.palette-grid .tile').count()) === 21);
-  await tile(13).click();
-  check('dm2 numbers caselet shows its table', (await page.locator('.pane.left table').count()) === 1);
-  await setDeadline(3000);
-  await page.reload();
-  await page.waitForSelector('[data-testid="timer"]');
-  await page.waitForURL(/#\/result\//, { timeout: 9000 });
-  check('Timer reaching 00:00:00 auto-submits the open test', page.url().includes('#/result/'));
+  // ---------- 13. Sectionals (every sectional in the registry) ----------
+  const first = SECTIONALS[0];
+  await page.goto(`${BASE}#/paper/${first.id}`);
+  check(`${first.id} instructions show the suggested-time label and pro-rated allowance ${allowance(12, first.questionCount)}`, (await bodyText()).includes('suggested time; XAT has no sectional limit') && (await page.locator('[data-testid="pretest-details"]').innerText()).includes(`Pro-rated skip allowance\t${allowance(12, first.questionCount)}`));
+  // One sectional is left to expire while away, another expires on screen; the rest are submitted.
+  const awayId = (SECTIONALS.find((p) => p.section === 'DM') || first).id;
+  const liveId = SECTIONALS.filter((p) => p.id !== awayId).at(-1)?.id;
+  for (const p of SECTIONALS) {
+    await begin(p.id);
+    const isQA = p.section === 'QA';
+    const t = secs(await page.locator('[data-testid="timer"]').innerText());
+    const tabsS = (await page.locator('.section-tab').allInnerTexts()).join('|');
+    check(`${p.id}: ${p.questionCount} tiles, one ${SHORT[p.section]} tab, ${isQA ? 'calculator' : 'no calculator'}, timer ${p.durationMinutes} min`,
+      (await page.locator('.palette-grid .tile').count()) === p.questionCount && tabsS === SHORT[p.section]
+      && (await page.locator('[data-testid="calc-btn"]').count()) === (isQA ? 1 : 0) && t <= p.durationMinutes * 60 && t >= p.durationMinutes * 60 - 15, `${tabsS} ${t}s`);
+    check(`${p.id}: opens on Question No. ${p.questions[0].number}`, (await qno()) === `Question No. ${p.questions[0].number}`);
+    const bad = [];
+    for (const g of p.groups.filter((x) => x.hasBody)) {
+      await tile(g.firstQ).click();
+      const left = page.locator('.pane.left');
+      if ((await left.count()) !== 1) { bad.push(`${g.firstQ}:no pane`); continue; }
+      if (g.bodyHtml.includes('<table>') && (await left.locator('table').count()) === 0) bad.push(`${g.firstQ}:table`);
+      if (g.bodyHtml.includes('<blockquote>') && (await left.locator('blockquote').count()) === 0) bad.push(`${g.firstQ}:blockquote`);
+      if (g.bodyHtml.includes('<li>') && (await left.locator('li').count()) === 0) bad.push(`${g.firstQ}:list`);
+    }
+    check(`${p.id}: every shared text (${p.groups.filter((x) => x.hasBody).length}) shows in the left pane with its tables/lists`, bad.length === 0, bad.join(', '));
+    txt = await bodyText();
+    check(`${p.id}: no internal labels or personal note during the exam`, !INTERNAL.test(txt) && !NOTE.test(txt), (txt.match(INTERNAL) || [''])[0]);
+    if (EXTRA[p.id]) await EXTRA[p.id]();
+    await page.screenshot({ path: SHOTS + `13-exam-${p.id}.png` });
+    if (p.id === awayId) {
+      await setDeadline(-1000);
+      await page.reload();
+      await page.waitForSelector('[data-testid="score"]', { timeout: 8000 });
+      check(`${p.id}: return after the deadline → attempt auto-submitted and result shown`, (await page.locator('main').innerText()).includes('submitted automatically'));
+      const blanks = p.questionCount - allowance(12, p.questionCount); const pen = Math.round(blanks * 10) / 100; // blanks × 0.10
+      check(`${p.id} all blank: ${blanks} × −0.10 = −${pen}`, (await page.locator('[data-testid="score"]').innerText()) === (pen ? `−${pen}` : '0'));
+    } else if (p.id === liveId) {
+      await setDeadline(3000);
+      await page.reload();
+      await page.waitForSelector('[data-testid="timer"]');
+      await page.waitForURL(/#\/result\//, { timeout: 9000 });
+      check(`${p.id}: timer reaching 00:00:00 auto-submits the open test`, page.url().includes('#/result/'));
+    } else {
+      await submitNow();
+    }
+    attempts++;
+  }
 
   // Last-five-minute warning
   await begin('full1');
@@ -355,18 +384,19 @@ try {
   await page.waitForSelector('.warn-strip');
   check('Last-five-minute warning (red timer + strip)', (await page.locator('.timer-warn').count()) === 1);
   await submitNow();
+  attempts++;
 
   // ---------- 14. Settings and performance ----------
   await page.goto(BASE);
   await page.locator('[data-testid="skip-8"]').check();
-  check('Skip allowance N = 8 → dm1 card shows pro-rated 2', (await page.locator('.mock-card[data-paper="dm1"]').innerText()).includes('Pro-rated skip allowance\n2'));
+  check(`Skip allowance N = 8 → ${first.id} card shows pro-rated ${allowance(8, first.questionCount)}`, (await page.locator(`.mock-card[data-paper="${first.id}"]`).innerText()).includes(`Pro-rated skip allowance\n${allowance(8, first.questionCount)}`));
   await page.reload();
   check('Skip setting persists across reload', await page.locator('[data-testid="skip-8"]').isChecked());
   await page.locator('[data-testid="skip-12"]').check();
-  check('Dashboard attempt history lists completed attempts', (await page.locator('[data-testid="history"] tbody tr').count()) === 7);
+  check(`Dashboard attempt history lists the latest completed attempts (${Math.min(attempts, 10)} of ${attempts})`, (await page.locator('[data-testid="history"] tbody tr').count()) === Math.min(attempts, 10));
   await page.goto(`${BASE}#/progress`);
   await page.waitForSelector('.graph svg');
-  check('Performance graph and attempts table (7 attempts)', (await page.locator('.graph circle').count()) === 7 && (await page.locator('[data-testid="all-attempts"] tbody tr').count()) === 7);
+  check(`Performance graph and attempts table (${attempts} attempts)`, (await page.locator('.graph circle').count()) === attempts && (await page.locator('[data-testid="all-attempts"] tbody tr').count()) === attempts);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Export attempt history/ }).click()]);
   const dlPath = await download.path();
   check('Export produces a JSON download', download.suggestedFilename().endsWith('.json'));
@@ -374,7 +404,7 @@ try {
   await page.reload();
   await page.locator('[data-testid="import-file"]').setInputFiles(dlPath);
   await page.waitForSelector('.notice');
-  check('Import restores the exported attempts', (await page.locator('.notice').innerText()).startsWith('Imported 7 attempt(s)'));
+  check('Import restores the exported attempts', (await page.locator('.notice').innerText()).startsWith(`Imported ${attempts} attempt(s)`));
   await page.screenshot({ path: SHOTS + '15-performance.png', fullPage: true });
   f = await fits(); check('Performance: no horizontal scroll', f.w <= f.iw);
 
