@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { validateAll } from '../scripts/validate';
+import { buildAll } from '../scripts/import-papers';
+import { PAPERS } from '../scripts/papers';
+
+describe('imported content', () => {
+  const reports = validateAll();
+  it('every paper validates with zero errors (keys match BLUEPRINT.md)', () => {
+    for (const r of reports) expect(r.errors, r.id).toEqual([]);
+    for (const r of reports) expect(r.blueprint).toMatch(/^(\d+)\/\1 keys match$/);
+  });
+  const papers = buildAll();
+  it('papers and section order', () => {
+    expect(papers.map((p) => p.id)).toEqual(PAPERS.map((p) => p.id));
+    const full = papers.find((p) => p.id === 'full1')!;
+    expect(full.questionCount).toBe(75);
+    expect(full.sections.map((s) => `${s.id}:${s.count}:${s.firstNumber}`)).toEqual(['QA:28:48', 'DM:21:27', 'VALR:26:1']);
+    expect(full.durationMinutes).toBe(170);
+    for (const id of ['dm1', 'dm2']) expect(papers.find((p) => p.id === id)!.questionCount).toBe(21);
+    expect(papers.find((p) => p.id === 'qa1')!.questionCount).toBe(28);
+  });
+  it('every question has five options A–E and a key', () => {
+    for (const p of papers) for (const q of p.questions) { expect(q.options.map((o) => o.key).join('')).toBe('ABCDE'); expect(q.answer).toMatch(/^[A-E]$/); }
+  });
+  it('grouped questions point at a group with shared text in the left pane', () => {
+    const full = papers.find((p) => p.id === 'full1')!;
+    const g = (n: number) => full.groups.find((x) => x.id === full.questions.find((q) => q.number === n)!.groupId);
+    expect(g(1)?.hasBody).toBe(true);    // passage
+    expect(g(16)?.bodyHtml).toContain('<br>'); // poem keeps its line breaks
+    expect(g(66)?.bodyHtml).toContain('<table>');
+    expect(g(19)?.hasBody).toBe(false);  // para jumbles: label only, full width
+    expect(full.questions.find((q) => q.number === 61)!.groupId).toBeNull(); // standalone after a set
+  });
+  it('display names carry no design labels', () => {
+    expect(papers.map((p) => p.title)).toEqual(['XAT Full Mock 1', 'Decision Making Sectional 1', 'Decision Making Sectional 2', 'QA & DI Sectional 1']);
+  });
+});
