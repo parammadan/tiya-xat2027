@@ -13,7 +13,7 @@ const ORIGINALS_ROOT = process.env.ORIGINALS_ROOT || join(here, '..', '..');
 const BLUEPRINT = join(CONTENT_ROOT, 'BLUEPRINT.md');
 
 /** Design labels that must never reach the candidate during a test. */
-const FORBIDDEN = [/\b20\d\d[- ](?:like|hard|style)\b/i, /\bdifficulty\b/i, /\btraps?\b/i, /\bdistractor/i, /\bkey balance\b/i, /\bblind (?:solve|solver|audit)/i, /\baudit trail\b/i];
+const FORBIDDEN = [/\b20\d\d[- ](?:like|hard|style)\b/i, /\b(?:difficulty|traps?|trap code|question type)\s*:/i, /\bdistractors?\b/i, /\bkey balance\b/i, /\bblind (?:solve|solver|audit)/i, /\baudit trail\b/i, /\|\s*(?:Easy|Moderate|Difficult|Hard)\s*\|/];
 const RAW_HTML = /<\s*\/?\s*[a-z!][^>]*>/i;
 
 export interface SectionStats { id: string; questions: number; range: string; groups: number; sharedTexts: number; letters: Record<string, number> }
@@ -179,7 +179,7 @@ function renderReport(reports: PaperReport[]) {
   L.push('- **Keys:** every question has an "Answer X" heading in its solutions file with X in A–E, agreeing with the key table (and the horizontal key where present), and every key equals the final key recorded in `BLUEPRINT.md`. No duplicate or orphan explanations.');
   L.push('- **Explanations:** every question has an explanation, or is covered by a shared set explanation.');
   L.push('- **Verbatim text:** every heading, direction, shared-text line, stem line and option shown to the candidate appears verbatim in the source file.');
-  L.push('- **Candidate-facing text:** no design labels (e.g. "2026-like", "2024-hard", "difficulty", "trap", "audit trail") and no raw HTML in anything shown during a test. Paper titles are checked too.');
+  L.push('- **Candidate-facing text:** no design labels (e.g. "2026-like", "2024-hard", "Difficulty:", "Trap:", "distractor", "audit trail", difficulty table cells) and no raw HTML in anything shown during a test. Paper titles are checked too.');
   L.push('- **Copies:** `content/` files are byte-identical to the originals (checked locally; skipped in CI where the originals are absent).');
   L.push('- **Freshness:** `src/data/papers.json` equals a fresh import.');
   L.push('', '## Errors, warnings and notes', '');

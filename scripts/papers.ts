@@ -73,4 +73,26 @@ export const PAPERS: PaperEntry[] = [
     ],
     blueprintHeading: '### QA Sectional 1',
   },
+  {
+    id: 'qa2',
+    title: 'QA & DI Sectional 2',
+    kind: 'sectional',
+    section: 'QA',
+    durationMinutes: 65,
+    sections: [
+      { id: 'QA', paper: 'QA2_QuestionPaper.md', solutions: 'QA2_Solutions.md', expectedCount: 28, firstNumber: 1 },
+    ],
+    blueprintHeading: '### QA Sectional 2',
+  },
+  {
+    id: 'valr1',
+    title: 'VALR Sectional 1',
+    kind: 'sectional',
+    section: 'VALR',
+    durationMinutes: 55,
+    sections: [
+      { id: 'VALR', paper: 'VALR1_QuestionPaper.md', solutions: 'VALR1_Solutions.md', expectedCount: 26, firstNumber: 1 },
+    ],
+    blueprintHeading: '### VALR Sectional 1',
+  },
 ];

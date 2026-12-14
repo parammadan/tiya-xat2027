@@ -18,6 +18,8 @@ describe('imported content', () => {
     expect(full.durationMinutes).toBe(170);
     for (const id of ['dm1', 'dm2']) expect(papers.find((p) => p.id === id)!.questionCount).toBe(21);
     expect(papers.find((p) => p.id === 'qa1')!.questionCount).toBe(28);
+    expect(papers.find((p) => p.id === 'valr1')!.questionCount).toBe(26);
+    expect(papers.find((p) => p.id === 'qa2')!.questionCount).toBe(28);
   });
   it('every question has five options A–E and a key', () => {
     for (const p of papers) for (const q of p.questions) { expect(q.options.map((o) => o.key).join('')).toBe('ABCDE'); expect(q.answer).toMatch(/^[A-E]$/); }
@@ -32,6 +34,6 @@ describe('imported content', () => {
     expect(full.questions.find((q) => q.number === 61)!.groupId).toBeNull(); // standalone after a set
   });
   it('display names carry no design labels', () => {
-    expect(papers.map((p) => p.title)).toEqual(['XAT Full Mock 1', 'Decision Making Sectional 1', 'Decision Making Sectional 2', 'QA & DI Sectional 1']);
+    expect(papers.map((p) => p.title)).toEqual(['XAT Full Mock 1', 'Decision Making Sectional 1', 'Decision Making Sectional 2', 'QA & DI Sectional 1', 'QA & DI Sectional 2', 'VALR Sectional 1']);
   });
 });
