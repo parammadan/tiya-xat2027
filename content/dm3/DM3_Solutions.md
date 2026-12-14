@@ -13,7 +13,7 @@ The correct answer is usually the option that:
 
 Wrong options usually fail on one trap you can name. The ones used below are: **OFF** (off-target: true but irrelevant to the stated concern), **EXT** (extreme or punitive), **UNETH** (unethical or concealing), **STAKE** (sacrifices a stakeholder), **PASS** (passive, or hands the job to someone else), **COST** (cost or convenience, not merit), **RULE** (breaks a rule stated in the caselet), **FACT** (rests on weak or unverified facts), **ESC** (premature escalation or force), **PUB** (going public), **PROXY** (a stand-in that looks related but does not bear on the point), **HALF** (covers only one half of a two-part concern), **TIME** (fails a deadline or timing fact in the story).
 
-**This is the "2024-hard" paper.** Most distractors here are sensible actions. Each one fails on a single clause: a number in the caselet, a rule stated once, or the second half of the decision-maker's concern. Before choosing, reread the stem's concern and test each option against the specific fact planted for it.
+**About this paper.** Most wrong options here are sensible actions. Each one fails on a single clause: a number in the caselet, a rule stated once, or the second half of the decision-maker's concern. Before choosing, reread the stem's concern and test each option against the specific fact planted for it.
 
 **For the numbers caselets (3 and 5):** write out the cost or payment of every option. In Caselet 3 a crew may be left idle, and the cheapest plan accepts one day's penalty. In Caselet 5 the 72-hour rule and the "higher of the two, never both" rule decide most of the traps. Every figure below was brute-forced in `verify/verify.py`.
 
