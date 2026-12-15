@@ -1,8 +1,8 @@
 # Import validation report
 
-Generated: 2026-12-14T23:24:55.896Z
+Generated: 2026-12-15T01:43:50.139Z
 
-**Result:** PASS: 274 questions imported from 9 papers, 0 error(s).
+**Result:** PASS: 375 questions imported from 11 papers, 0 error(s).
 
 **Sources:** `content/<paper>/*.md` (byte-identical copies of the originals in `~/Desktop/XAT2027/<paper>/`) and `content/KEYS.md` for the final keys (extracted from `BLUEPRINT.md`, which is kept outside the repo). The sources are read-only inputs.
 
@@ -13,6 +13,9 @@ Generated: 2026-12-14T23:24:55.896Z
 | XAT Full Mock 1 (`full1`) | VALR | 26 | 1–26 | 11 (6) | 5/5/5/5/6 |
 | XAT Full Mock 1 (`full1`) | DM | 21 | 27–47 | 7 (7) | 4/4/4/5/4 |
 | XAT Full Mock 1 (`full1`) | QA | 28 | 48–75 | 3 (3) | 6/6/6/5/5 |
+| XAT Full Mock 2 (`full2`) | VALR | 26 | 1–26 | 11 (6) | 6/5/5/5/5 |
+| XAT Full Mock 2 (`full2`) | DM | 21 | 27–47 | 7 (7) | 4/4/4/5/4 |
+| XAT Full Mock 2 (`full2`) | QA | 28 | 48–75 | 3 (3) | 6/6/5/5/6 |
 | Decision Making Sectional 1 (`dm1`) | DM | 21 | 1–21 | 7 (7) | 4/4/4/4/5 |
 | Decision Making Sectional 2 (`dm2`) | DM | 21 | 1–21 | 7 (7) | 4/4/4/4/5 |
 | Decision Making Sectional 3 (`dm3`) | DM | 21 | 1–21 | 7 (7) | 4/4/4/4/5 |
@@ -21,12 +24,14 @@ Generated: 2026-12-14T23:24:55.896Z
 | QA & DI Sectional 3 (`qa3`) | QA | 28 | 1–28 | 3 (3) | 6/6/5/5/6 |
 | VALR Sectional 1 (`valr1`) | VALR | 26 | 1–26 | 11 (6) | 5/5/5/5/6 |
 | VALR Sectional 2 (`valr2`) | VALR | 26 | 1–26 | 11 (6) | 5/5/5/5/6 |
+| VALR Sectional 3 (`valr3`) | VALR | 26 | 1–26 | 10 (6) | 5/6/5/5/5 |
 
 ## Answer keys versus KEYS.md
 
 | Paper | Result |
 |---|---|
 | XAT Full Mock 1 | 75/75 keys match |
+| XAT Full Mock 2 | 75/75 keys match |
 | Decision Making Sectional 1 | 21/21 keys match |
 | Decision Making Sectional 2 | 21/21 keys match |
 | Decision Making Sectional 3 | 21/21 keys match |
@@ -35,6 +40,7 @@ Generated: 2026-12-14T23:24:55.896Z
 | QA & DI Sectional 3 | 28/28 keys match |
 | VALR Sectional 1 | 26/26 keys match |
 | VALR Sectional 2 | 26/26 keys match |
+| VALR Sectional 3 | 26/26 keys match |
 
 ## Content copies
 
@@ -44,6 +50,12 @@ Generated: 2026-12-14T23:24:55.896Z
 - full1/Full1_DM_Solutions.md: byte-identical
 - full1/Full1_QA.md: byte-identical
 - full1/Full1_QA_Solutions.md: byte-identical
+- full2/Full2_VALR.md: byte-identical
+- full2/Full2_VALR_Solutions.md: byte-identical
+- full2/Full2_DM.md: byte-identical
+- full2/Full2_DM_Solutions.md: byte-identical
+- full2/Full2_QA.md: byte-identical
+- full2/Full2_QA_Solutions.md: byte-identical
 - dm1/DM1_QuestionPaper.md: byte-identical
 - dm1/DM1_Solutions.md: byte-identical
 - dm2/DM2_QuestionPaper.md: byte-identical
@@ -60,6 +72,8 @@ Generated: 2026-12-14T23:24:55.896Z
 - valr1/VALR1_Solutions.md: byte-identical
 - valr2/VALR2_QuestionPaper.md: byte-identical
 - valr2/VALR2_Solutions.md: byte-identical
+- valr3/VALR3_QuestionPaper.md: byte-identical
+- valr3/VALR3_Solutions.md: byte-identical
 
 ## Checks performed
 
@@ -77,6 +91,9 @@ Generated: 2026-12-14T23:24:55.896Z
 
 ### XAT Full Mock 1
 - Note: QA: Q73 have no individual explanation; the shared set explanation in the solutions covers them.
+
+### XAT Full Mock 2
+No errors or warnings.
 
 ### Decision Making Sectional 1
 No errors or warnings.
@@ -100,6 +117,9 @@ No errors or warnings.
 No errors or warnings.
 
 ### VALR Sectional 2
+No errors or warnings.
+
+### VALR Sectional 3
 No errors or warnings.
 
 ## Limits of this validation

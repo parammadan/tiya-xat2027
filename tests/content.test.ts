@@ -36,6 +36,6 @@ describe('imported content', () => {
     expect(full.questions.find((q) => q.number === 61)!.groupId).toBeNull(); // standalone after a set
   });
   it('display names carry no design labels', () => {
-    expect(papers.map((p) => p.title)).toEqual(['XAT Full Mock 1', 'Decision Making Sectional 1', 'Decision Making Sectional 2', 'Decision Making Sectional 3', 'QA & DI Sectional 1', 'QA & DI Sectional 2', 'QA & DI Sectional 3', 'VALR Sectional 1', 'VALR Sectional 2']);
+    expect(papers.map((p) => p.title)).toEqual(['XAT Full Mock 1', 'XAT Full Mock 2', 'Decision Making Sectional 1', 'Decision Making Sectional 2', 'Decision Making Sectional 3', 'QA & DI Sectional 1', 'QA & DI Sectional 2', 'QA & DI Sectional 3', 'VALR Sectional 1', 'VALR Sectional 2', 'VALR Sectional 3']);
   });
 });

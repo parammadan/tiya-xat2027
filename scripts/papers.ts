@@ -41,6 +41,18 @@ export const PAPERS: PaperEntry[] = [
     blueprintHeading: '### Full Mock 1',
   },
   {
+    id: 'full2',
+    title: 'XAT Full Mock 2',
+    kind: 'full',
+    durationMinutes: 170,
+    sections: [
+      { id: 'VALR', paper: 'Full2_VALR.md', solutions: 'Full2_VALR_Solutions.md', expectedCount: 26, firstNumber: 1 },
+      { id: 'DM', paper: 'Full2_DM.md', solutions: 'Full2_DM_Solutions.md', expectedCount: 21, firstNumber: 27 },
+      { id: 'QA', paper: 'Full2_QA.md', solutions: 'Full2_QA_Solutions.md', expectedCount: 28, firstNumber: 48 },
+    ],
+    blueprintHeading: '### Full Mock 2',
+  },
+  {
     id: 'dm1',
     title: 'Decision Making Sectional 1',
     kind: 'sectional',
@@ -127,5 +139,16 @@ export const PAPERS: PaperEntry[] = [
       { id: 'VALR', paper: 'VALR2_QuestionPaper.md', solutions: 'VALR2_Solutions.md', expectedCount: 26, firstNumber: 1 },
     ],
     blueprintHeading: '### VALR Sectional 2',
+  },
+  {
+    id: 'valr3',
+    title: 'VALR Sectional 3',
+    kind: 'sectional',
+    section: 'VALR',
+    durationMinutes: 55,
+    sections: [
+      { id: 'VALR', paper: 'VALR3_QuestionPaper.md', solutions: 'VALR3_Solutions.md', expectedCount: 26, firstNumber: 1 },
+    ],
+    blueprintHeading: '### VALR Sectional 3',
   },
 ];
