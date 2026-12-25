@@ -5,6 +5,7 @@ import { SiteFooter, SiteHeader, fmtDate, pct } from '../components/common';
 import { fmtMarks, scoreAttempt } from '../lib/scoring';
 import { formatDuration } from '../lib/timer';
 import { exportJson, importJson } from '../lib/storage';
+import { categoryOf } from '../lib/categories';
 import { SECTION_META, type Attempt, type SectionId } from '../types';
 
 export default function Progress() {
@@ -25,6 +26,22 @@ export default function Progress() {
       if (r.outcome === 'correct') x.correct++; else if (r.outcome === 'incorrect') x.wrong++; else x.skipped++;
     }
   }
+
+  // Aggregates per question type (broad category) across all completed attempts
+  const byType = new Map<string, { section: SectionId; cat: string; qs: number; correct: number; wrong: number; skipped: number; marks: number; timeMs: number }>();
+  for (const a of done) {
+    const paper = getPaper(a.paperId); if (!paper) continue;
+    for (const r of scoreAttempt(paper, a).questions) {
+      const cat = categoryOf(r.section, paper.questions[r.idx]?.type);
+      const key = `${r.section}|${cat}`;
+      const x = byType.get(key) ?? { section: r.section, cat, qs: 0, correct: 0, wrong: 0, skipped: 0, marks: 0, timeMs: 0 };
+      x.qs++; x.marks += r.marks; x.timeMs += r.timeMs;
+      if (r.outcome === 'correct') x.correct++; else if (r.outcome === 'incorrect') x.wrong++; else x.skipped++;
+      byType.set(key, x);
+    }
+  }
+  const secOrder: SectionId[] = ['QA', 'DM', 'VALR'];
+  const typeRows = [...byType.values()].sort((a, b) => secOrder.indexOf(a.section) - secOrder.indexOf(b.section) || a.marks / a.qs - b.marks / b.qs);
 
   const doExport = () => {
     const blob = new Blob([exportJson(store)], { type: 'application/json' });
@@ -86,6 +103,18 @@ export default function Progress() {
                 {(Object.keys(agg) as SectionId[]).filter((k) => agg[k].qs).map((k) => {
                   const x = agg[k]; const att = x.correct + x.wrong;
                   return <tr key={k}><td>{SECTION_META[k].long}</td><td>{x.qs}</td><td>{x.correct}</td><td>{x.wrong}</td><td>{x.skipped}</td><td>{att ? pct(x.correct / att) : '—'}</td><td>{fmtMarks(x.marks)}</td><td>{formatDuration(x.timeMs / x.qs)}</td></tr>;
+                })}
+              </tbody>
+            </table>
+
+            <h2 className="section-title">By question type (all completed attempts)</h2>
+            <p className="muted small">Within each section, the weakest question types come first (lowest net marks per question). Spend your review time at the top of each list.</p>
+            <table className="data-table" data-testid="by-type">
+              <thead><tr><th>Section</th><th>Question type</th><th>Seen</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Accuracy</th><th>Net marks</th><th>Net per question</th><th>Avg time</th></tr></thead>
+              <tbody>
+                {typeRows.map((x) => {
+                  const att = x.correct + x.wrong;
+                  return <tr key={x.section + x.cat}><td>{SECTION_META[x.section].short}</td><td>{x.cat}</td><td>{x.qs}</td><td>{x.correct}</td><td>{x.wrong}</td><td>{x.skipped}</td><td>{att ? pct(x.correct / att) : '—'}</td><td>{fmtMarks(x.marks)}</td><td>{fmtMarks(Math.round((100 * x.marks) / x.qs) / 100)}</td><td>{formatDuration(x.timeMs / x.qs)}</td></tr>;
                 })}
               </tbody>
             </table>

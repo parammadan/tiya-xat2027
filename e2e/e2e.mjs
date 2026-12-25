@@ -404,6 +404,11 @@ try {
   await page.goto(`${BASE}#/progress`);
   await page.waitForSelector('.graph svg');
   check(`Performance graph and attempts table (${attempts} attempts)`, (await page.locator('.graph circle').count()) === attempts && (await page.locator('[data-testid="all-attempts"] tbody tr').count()) === attempts);
+  {
+    const t = await page.locator('[data-testid="by-type"]').innerText();
+    const n = await page.locator('[data-testid="by-type"] tbody tr').count();
+    check('Performance: by-question-type table covers all three sections', n >= 10 && ['Reading comprehension', 'IF-TRUE', 'DI and reasoning sets'].every((x) => t.includes(x)) && !/Other/.test(t), `${n} rows`);
+  }
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Export attempt history/ }).click()]);
   const dlPath = await download.path();
   check('Export produces a JSON download', download.suggestedFilename().endsWith('.json'));
