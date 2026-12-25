@@ -3,6 +3,7 @@ import type { Attempt } from './types';
 import { PAPERS, getPaper } from './data';
 import { finalise, finaliseExpired, loadStore, newAttempt, saveStore, type Store } from './lib/storage';
 import { isExpired } from './lib/timer';
+import { reportPending } from './lib/report';
 import Dashboard from './pages/Dashboard';
 import PreTest from './pages/PreTest';
 import Exam from './pages/Exam';
@@ -60,6 +61,9 @@ export default function App() {
     }, 5000);
     return () => { window.removeEventListener('storage', onStorage); window.clearInterval(t); };
   }, [persist]);
+
+  // Email every submitted-but-unreported attempt to Param and Bhushan (no-op until REPORT_URL is set).
+  useEffect(() => { void reportPending(store.attempts, getPaper); }, [store.attempts]);
 
   const updateAttempt = useCallback((id: string, f: (a: Attempt) => Attempt) => {
     setStore((s) => persist({ ...s, attempts: s.attempts.map((a) => (a.id === id && a.submittedAt === null ? f(a) : a)) }));

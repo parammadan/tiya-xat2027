@@ -5,6 +5,7 @@ import { ASPIRATION, MOTTO, SiteFooter, SiteHeader, fmtDate, pct } from '../comp
 import { fmtMarks, scoreAttempt, skipLimitFor, skipPenalty } from '../lib/scoring';
 import { formatDuration } from '../lib/timer';
 import { mailLink, resultText, whatsappLink } from '../lib/shareResult';
+import { reportingOn } from '../lib/report';
 import { SECTION_META } from '../types';
 
 export default function Result({ attemptId }: { attemptId: string }) {
@@ -120,7 +121,7 @@ function SendToParam({ text, subject }: { text: string; subject: string }) {
     <section className="send-result" data-testid="send-result" aria-label="Send this result to Param">
       <div>
         <strong>Send this result to Param</strong>
-        <div className="muted small">Your score is saved only on this device. Send it so Param can follow your progress.</div>
+        <div className="muted small">{reportingOn() ? 'This result is emailed to Param and Bhushan automatically. These buttons are a backup.' : 'Your score is saved only on this device. Send it so Param can follow your progress.'}</div>
       </div>
       <div className="actions-row left">
         <a className="btn primary" href={whatsappLink(text)} target="_blank" rel="noopener noreferrer" data-testid="send-whatsapp">Send on WhatsApp</a>

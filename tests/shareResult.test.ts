@@ -25,3 +25,16 @@ describe('share result', () => {
     expect(m.length).toBeLessThan(2000);
   });
 });
+
+import { reportPayload, reportingOn } from '../src/lib/report';
+describe('auto report payload', () => {
+  it('carries the result text, her answers and a stable id', () => {
+    const a = { ...(attempt as object), id: 'att-1', attemptNo: 1, paperId: 'full1' } as never;
+    const p = reportPayload(a, full);
+    expect(p.id).toBe('att-1');
+    expect(p.subject).toMatch(/^Tiya XAT result: XAT Full Mock 1 \(attempt #1\): -?[\d.]+\/75$/);
+    expect(p.text).toContain('Her answers (- = left blank): 1');
+    expect(p.text).toContain(' 75-');
+    expect(typeof reportingOn()).toBe('boolean');
+  });
+});
