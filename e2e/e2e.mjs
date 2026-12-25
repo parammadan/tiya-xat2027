@@ -295,6 +295,13 @@ try {
   check('Skip penalty shown: −6 (60 × −0.10)', (await page.locator('[data-testid="skip-penalty"]').innerText()).includes('60 × −0.10'));
   const secRows = await page.locator('[data-testid="section-table"] tbody tr').count();
   check('Per-section table with time spent', secRows === 4 && (await page.locator('[data-testid="section-table"]').innerText()).includes('Time spent'));
+  {
+    const wa = decodeURIComponent((await page.locator('[data-testid="send-whatsapp"]').getAttribute('href')).split('text=')[1] || '');
+    const mail = await page.locator('[data-testid="send-email"]').getAttribute('href');
+    check('Send-to-Param: WhatsApp text carries score, sections and wrong list', wa.includes('XAT Full Mock 1') && wa.includes('Score: -4.25 / 75') && (wa.match(/^- /gm) || []).length === 3 && wa.includes('Wrong: 27'), wa.split('\n')[3]);
+    check('Send-to-Param: email link addressed to Param, under 2,000 chars', mail.startsWith('mailto:paramm1202@gmail.com?subject=') && mail.length < 2000, String(mail.length));
+    await page.locator('[data-testid="send-result"]').screenshot({ path: SHOTS + '11b-send-result.png' });
+  }
   check('Question table lists all 75 questions with time per question', (await page.locator('[data-testid="qtable"] tbody tr').count()) === 75);
   const resText = await page.locator('main').textContent();
   check('No percentile or rank shown', !/percentile:|rank:|\d+(\.\d+)? percentile/i.test(resText));

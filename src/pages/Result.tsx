@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { navigate, useStore } from '../App';
 import { getPaper } from '../data';
 import { ASPIRATION, MOTTO, SiteFooter, SiteHeader, fmtDate, pct } from '../components/common';
 import { fmtMarks, scoreAttempt, skipLimitFor, skipPenalty } from '../lib/scoring';
 import { formatDuration } from '../lib/timer';
+import { mailLink, resultText, whatsappLink } from '../lib/shareResult';
 import { SECTION_META } from '../types';
 
 export default function Result({ attemptId }: { attemptId: string }) {
@@ -20,6 +21,7 @@ export default function Result({ attemptId }: { attemptId: string }) {
   const altLimit = skipLimitFor(paper, altN);
   const altScore = s.rawScore + skipPenalty(s.unattempted, altLimit).penalty;
   const totalTime = questions.reduce((a, q) => a + q.timeMs, 0);
+  const shareText = resultText(paper, attempt.attemptNo, attempt.submittedAt, s, questions);
 
   return (
     <div className="page">
@@ -45,6 +47,8 @@ export default function Result({ attemptId }: { attemptId: string }) {
           </div>
         </section>
         <p className="muted small">No percentile or rank is shown. Practice data cannot support one.</p>
+
+        <SendToParam text={shareText} subject={`XAT result: ${paper.title} (attempt #${attempt.attemptNo}) ${fmtMarks(s.score)}/${paper.questionCount}`} />
 
         <div className="actions-row left">
           <a className="btn primary" href={`#/review/${attempt.id}`}>Review answers and solutions</a>
@@ -104,5 +108,25 @@ function Stat({ label, value, hint, cls, testid }: { label: string; value: strin
       <div className="stat-l">{label}</div>
       {hint && <div className="stat-h">{hint}</div>}
     </div>
+  );
+}
+
+function SendToParam({ text, subject }: { text: string; subject: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); }
+  };
+  return (
+    <section className="send-result" data-testid="send-result" aria-label="Send this result to Param">
+      <div>
+        <strong>Send this result to Param</strong>
+        <div className="muted small">Your score is saved only on this device. Send it so Param can follow your progress.</div>
+      </div>
+      <div className="actions-row left">
+        <a className="btn primary" href={whatsappLink(text)} target="_blank" rel="noopener noreferrer" data-testid="send-whatsapp">Send on WhatsApp</a>
+        <a className="btn" href={mailLink(subject, text)} data-testid="send-email">Send by email</a>
+        <button type="button" className="btn" onClick={copy} data-testid="send-copy">{copied ? 'Copied ✓' : 'Copy result'}</button>
+      </div>
+    </section>
   );
 }

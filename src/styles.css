@@ -321,3 +321,7 @@ button { font: inherit; }
   .calc { left: 8px !important; right: 8px; width: auto; }
   .instructions .legend { grid-template-columns: 1fr; }
 }
+
+/* ---------- Send result to Param ---------- */
+.send-result { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin: 18px 0 4px; padding: 14px 18px; background: #f6f9fc; border: 1px solid var(--line); border-left: 4px solid #1f3a5f; border-radius: 6px; }
+.send-result .actions-row { margin: 0; }
