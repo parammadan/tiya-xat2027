@@ -152,6 +152,17 @@ export const PAPERS: PaperEntry[] = [
     blueprintHeading: '### VALR Sectional 3',
   },
   {
+    id: 'dm4',
+    title: 'Decision Making Sectional 4',
+    kind: 'sectional',
+    section: 'DM',
+    durationMinutes: 50,
+    sections: [
+      { id: 'DM', paper: 'DM4_QuestionPaper.md', solutions: 'DM4_Solutions.md', expectedCount: 21, firstNumber: 1 },
+    ],
+    blueprintHeading: '### DM Sectional 4',
+  },
+  {
     id: 'dm5',
     title: 'Decision Making Sectional 5',
     kind: 'sectional',
@@ -161,6 +172,17 @@ export const PAPERS: PaperEntry[] = [
       { id: 'DM', paper: 'DM5_QuestionPaper.md', solutions: 'DM5_Solutions.md', expectedCount: 21, firstNumber: 1 },
     ],
     blueprintHeading: '### DM Sectional 5',
+  },
+  {
+    id: 'dm6',
+    title: 'Decision Making Sectional 6',
+    kind: 'sectional',
+    section: 'DM',
+    durationMinutes: 50,
+    sections: [
+      { id: 'DM', paper: 'DM6_QuestionPaper.md', solutions: 'DM6_Solutions.md', expectedCount: 21, firstNumber: 1 },
+    ],
+    blueprintHeading: '### DM Sectional 6',
   },
   {
     id: 'valr4',
@@ -183,5 +205,16 @@ export const PAPERS: PaperEntry[] = [
       { id: 'VALR', paper: 'VALR5_QuestionPaper.md', solutions: 'VALR5_Solutions.md', expectedCount: 26, firstNumber: 1 },
     ],
     blueprintHeading: '### VALR Sectional 5',
+  },
+  {
+    id: 'valr6',
+    title: 'VALR Sectional 6',
+    kind: 'sectional',
+    section: 'VALR',
+    durationMinutes: 55,
+    sections: [
+      { id: 'VALR', paper: 'VALR6_QuestionPaper.md', solutions: 'VALR6_Solutions.md', expectedCount: 26, firstNumber: 1 },
+    ],
+    blueprintHeading: '### VALR Sectional 6',
   },
 ];
