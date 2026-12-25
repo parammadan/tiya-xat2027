@@ -10,7 +10,7 @@ const rules: Record<Sec, [RegExp, string][]> = {
     [/para ?jumble|odd sentence|sequence/i, 'Para jumbles'],
     [/grammar|usage|incorrect sentence|correct sentence/i, 'Grammar and usage'],
     [/fill in the blank|\bFIB\b|blank/i, 'Fill in the blanks'],
-    [/critical reasoning|formal logic|short paragraph|assumption|inference|strengthen|weaken|paradox|conclusion|syllogism/i, 'Critical reasoning'],
+    [/critical reasoning|formal logic|short paragraph|short excerpt|excerpt|contradict|must be true|assumption|inference|strengthen|weaken|paradox|conclusion|syllogism/i, 'Critical reasoning'],
   ],
   DM: [
     [/IF[- ]TRUE|most strengthen|most weaken|would change/i, 'IF-TRUE (fact that changes the decision)'],

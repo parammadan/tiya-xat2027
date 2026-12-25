@@ -1,8 +1,8 @@
 # Import validation report
 
-Generated: 2026-12-25T19:01:03.876Z
+Generated: 2026-12-25T19:50:22.091Z
 
-**Result:** PASS: 375 questions imported from 11 papers, 0 error(s).
+**Result:** PASS: 448 questions imported from 14 papers, 0 error(s).
 
 **Sources:** `content/<paper>/*.md` (byte-identical copies of the originals in `~/Desktop/XAT2027/<paper>/`) and `content/KEYS.md` for the final keys (extracted from `BLUEPRINT.md`, which is kept outside the repo). The sources are read-only inputs.
 
@@ -25,6 +25,9 @@ Generated: 2026-12-25T19:01:03.876Z
 | VALR Sectional 1 (`valr1`) | VALR | 26 | 1–26 | 11 (6) | 5/5/5/5/6 |
 | VALR Sectional 2 (`valr2`) | VALR | 26 | 1–26 | 11 (6) | 5/5/5/5/6 |
 | VALR Sectional 3 (`valr3`) | VALR | 26 | 1–26 | 10 (6) | 5/6/5/5/5 |
+| Decision Making Sectional 5 (`dm5`) | DM | 21 | 1–21 | 7 (7) | 5/4/4/4/4 |
+| VALR Sectional 4 (`valr4`) | VALR | 26 | 1–26 | 11 (6) | 5/5/5/5/6 |
+| VALR Sectional 5 (`valr5`) | VALR | 26 | 1–26 | 9 (5) | 6/5/5/5/5 |
 
 ## Answer keys versus KEYS.md
 
@@ -41,6 +44,9 @@ Generated: 2026-12-25T19:01:03.876Z
 | VALR Sectional 1 | 26/26 keys match |
 | VALR Sectional 2 | 26/26 keys match |
 | VALR Sectional 3 | 26/26 keys match |
+| Decision Making Sectional 5 | 21/21 keys match |
+| VALR Sectional 4 | 26/26 keys match |
+| VALR Sectional 5 | 26/26 keys match |
 
 ## Content copies
 
@@ -74,6 +80,12 @@ Generated: 2026-12-25T19:01:03.876Z
 - valr2/VALR2_Solutions.md: byte-identical
 - valr3/VALR3_QuestionPaper.md: byte-identical
 - valr3/VALR3_Solutions.md: byte-identical
+- dm5/DM5_QuestionPaper.md: byte-identical
+- dm5/DM5_Solutions.md: byte-identical
+- valr4/VALR4_QuestionPaper.md: byte-identical
+- valr4/VALR4_Solutions.md: byte-identical
+- valr5/VALR5_QuestionPaper.md: byte-identical
+- valr5/VALR5_Solutions.md: byte-identical
 
 ## Checks performed
 
@@ -120,6 +132,15 @@ No errors or warnings.
 No errors or warnings.
 
 ### VALR Sectional 3
+No errors or warnings.
+
+### Decision Making Sectional 5
+No errors or warnings.
+
+### VALR Sectional 4
+No errors or warnings.
+
+### VALR Sectional 5
 No errors or warnings.
 
 ## Limits of this validation
