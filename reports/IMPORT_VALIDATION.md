@@ -1,8 +1,8 @@
 # Import validation report
 
-Generated: 2026-12-25T19:57:55.101Z
+Generated: 2026-12-26T04:44:21.391Z
 
-**Result:** PASS: 516 questions imported from 17 papers, 0 error(s).
+**Result:** PASS: 546 questions imported from 19 papers, 0 error(s).
 
 **Sources:** `content/<paper>/*.md` (byte-identical copies of the originals in `~/Desktop/XAT2027/<paper>/`) and `content/KEYS.md` for the final keys (extracted from `BLUEPRINT.md`, which is kept outside the repo). The sources are read-only inputs.
 
@@ -31,6 +31,8 @@ Generated: 2026-12-25T19:57:55.101Z
 | VALR Sectional 4 (`valr4`) | VALR | 26 | 1–26 | 11 (6) | 5/5/5/5/6 |
 | VALR Sectional 5 (`valr5`) | VALR | 26 | 1–26 | 9 (5) | 6/5/5/5/5 |
 | VALR Sectional 6 (`valr6`) | VALR | 26 | 1–26 | 10 (5) | 5/5/5/5/6 |
+| Weak-Spot Practice: DM (`wsdm`) | DM | 15 | 1–15 | 5 (5) | 3/3/3/3/3 |
+| Weak-Spot Practice: VALR (`wsvalr`) | VALR | 15 | 1–15 | 4 (2) | 3/3/2/4/3 |
 
 ## Answer keys versus KEYS.md
 
@@ -53,6 +55,8 @@ Generated: 2026-12-25T19:57:55.101Z
 | VALR Sectional 4 | 26/26 keys match |
 | VALR Sectional 5 | 26/26 keys match |
 | VALR Sectional 6 | 26/26 keys match |
+| Weak-Spot Practice: DM | 15/15 keys match |
+| Weak-Spot Practice: VALR | 15/15 keys match |
 
 ## Content copies
 
@@ -98,6 +102,10 @@ Generated: 2026-12-25T19:57:55.101Z
 - valr5/VALR5_Solutions.md: byte-identical
 - valr6/VALR6_QuestionPaper.md: byte-identical
 - valr6/VALR6_Solutions.md: byte-identical
+- wsdm/WSDM_QuestionPaper.md: byte-identical
+- wsdm/WSDM_Solutions.md: byte-identical
+- wsvalr/WSVALR_QuestionPaper.md: byte-identical
+- wsvalr/WSVALR_Solutions.md: byte-identical
 
 ## Checks performed
 
@@ -162,6 +170,12 @@ No errors or warnings.
 No errors or warnings.
 
 ### VALR Sectional 6
+No errors or warnings.
+
+### Weak-Spot Practice: DM
+No errors or warnings.
+
+### Weak-Spot Practice: VALR
 No errors or warnings.
 
 ## Limits of this validation

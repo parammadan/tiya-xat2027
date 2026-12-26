@@ -217,4 +217,26 @@ export const PAPERS: PaperEntry[] = [
     ],
     blueprintHeading: '### VALR Sectional 6',
   },
+  {
+    id: 'wsdm',
+    title: 'Weak-Spot Practice: DM',
+    kind: 'sectional',
+    section: 'DM',
+    durationMinutes: 35,
+    sections: [
+      { id: 'DM', paper: 'WSDM_QuestionPaper.md', solutions: 'WSDM_Solutions.md', expectedCount: 15, firstNumber: 1 },
+    ],
+    blueprintHeading: '### Weak-Spot DM',
+  },
+  {
+    id: 'wsvalr',
+    title: 'Weak-Spot Practice: VALR',
+    kind: 'sectional',
+    section: 'VALR',
+    durationMinutes: 35,
+    sections: [
+      { id: 'VALR', paper: 'WSVALR_QuestionPaper.md', solutions: 'WSVALR_Solutions.md', expectedCount: 15, firstNumber: 1 },
+    ],
+    blueprintHeading: '### Weak-Spot VALR',
+  },
 ];
